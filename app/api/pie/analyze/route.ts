@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { createOpenAIClient, PRODUCT_ANALYSIS_MODEL } from "@/lib/pie/openai";
+import { productAnalysisResultSchema, type ProductAnalysisResult } from "@/lib/pie/analysis-result";
 import { buildProductAnalysisInput, PRODUCT_ANALYSIS_SYSTEM_PROMPT } from "@/lib/pie/prompt";
-import {
-  productIntelligenceReportSchema,
-  type ProductIntelligenceReport,
-} from "@/lib/pie/report";
 
 type AnalyzeProductRequest = {
   projectId?: string;
@@ -16,12 +13,8 @@ type AnalyzeProductRequest = {
   sellerNotes?: string;
 };
 
-function isString(value: unknown): value is string {
-  return typeof value === "string";
-}
-
 function normalizeString(value: unknown): string {
-  return isString(value) ? value.trim() : "";
+  return typeof value === "string" ? value.trim() : "";
 }
 
 export async function POST(request: Request) {
@@ -42,7 +35,7 @@ export async function POST(request: Request) {
 
   if (!supplierInformation) {
     return NextResponse.json(
-      { error: "Supplier Product Information is required before analysis." },
+      { error: "Supplier product information is required before analysis." },
       { status: 400 },
     );
   }
@@ -63,20 +56,18 @@ export async function POST(request: Request) {
       text: {
         format: {
           type: "json_schema",
-          name: "product_intelligence_report",
+          name: "product_analysis_result",
           strict: true,
-          schema: productIntelligenceReportSchema,
+          schema: productAnalysisResultSchema,
         },
       },
     });
 
-    const report = JSON.parse(response.output_text) as ProductIntelligenceReport;
-
-    return NextResponse.json({ report });
+    const analysis = JSON.parse(response.output_text) as ProductAnalysisResult;
+    return NextResponse.json({ analysis });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to analyze product.";
     const status = message.includes("OPENAI_API_KEY") ? 500 : 502;
-
     return NextResponse.json({ error: message }, { status });
   }
 }

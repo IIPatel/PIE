@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# TypeScript incremental build metadata
+*.tsbuildinfo
+
+# Local environment files
+.env*
+!.env.example

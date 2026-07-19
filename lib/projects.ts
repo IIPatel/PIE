@@ -1,11 +1,20 @@
 export const PROJECTS_STORAGE_KEY = "groundedlistings.projects.v1";
 
+export type UploadedSupplierImage = {
+  id: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  dataUrl: string;
+  createdAt: string;
+};
 export type ProductIntake = {
   productTitle: string;
   supplierName: string;
   supplierUrl: string;
   supplierInformation: string;
   sellerNotes: string;
+  supplierImages: UploadedSupplierImage[];
 };
 
 export type Project = {
@@ -23,6 +32,7 @@ export function createEmptyIntake(productTitle = ""): ProductIntake {
     supplierUrl: "",
     supplierInformation: "",
     sellerNotes: "",
+    supplierImages: [],
   };
 }
 
@@ -66,7 +76,8 @@ export function getProjectStatus(project: Project): "Draft" | "Intake in progres
       intake.supplierName.trim() ||
       intake.supplierUrl.trim() ||
       intake.supplierInformation.trim() ||
-      intake.sellerNotes.trim(),
+      intake.sellerNotes.trim() ||
+      intake.supplierImages.length > 0,
   );
 
   return hasSupplierInput ? "Intake in progress" : "Draft";
