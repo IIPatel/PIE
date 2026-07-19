@@ -2,9 +2,9 @@ export const PROJECTS_STORAGE_KEY = "groundedlistings.projects.v1";
 
 export type ProductIntake = {
   productTitle: string;
+  supplierName: string;
   supplierUrl: string;
-  supplierDescription: string;
-  productSpecifications: string;
+  supplierInformation: string;
   sellerNotes: string;
 };
 
@@ -19,9 +19,9 @@ export type Project = {
 export function createEmptyIntake(productTitle = ""): ProductIntake {
   return {
     productTitle,
+    supplierName: "",
     supplierUrl: "",
-    supplierDescription: "",
-    productSpecifications: "",
+    supplierInformation: "",
     sellerNotes: "",
   };
 }
@@ -45,6 +45,10 @@ export function readProjects(): Project[] {
   }
 }
 
+export function readProject(projectId: string): Project | undefined {
+  return readProjects().find((project) => project.id === projectId);
+}
+
 export function saveProject(project: Project): void {
   const projects = readProjects();
   const nextProjects = [
@@ -53,4 +57,17 @@ export function saveProject(project: Project): void {
   ];
 
   window.localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(nextProjects));
+}
+
+export function getProjectStatus(project: Project): "Draft" | "Intake in progress" {
+  const intake = project.intake;
+  const hasSupplierInput = Boolean(
+    intake.productTitle.trim() ||
+      intake.supplierName.trim() ||
+      intake.supplierUrl.trim() ||
+      intake.supplierInformation.trim() ||
+      intake.sellerNotes.trim(),
+  );
+
+  return hasSupplierInput ? "Intake in progress" : "Draft";
 }

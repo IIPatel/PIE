@@ -229,3 +229,101 @@ h1 {
   justify-self: start;
   font: inherit;
 }
+
+.workspace-shell {
+  align-content: start;
+  padding-top: 3rem;
+}
+
+.workspace {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.workspace-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.workspace-header h1 {
+  margin-bottom: 0;
+  font-size: clamp(2.25rem, 6vw, 4.5rem);
+}
+
+.status-stack {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  min-width: 10rem;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid rgba(36, 91, 69, 0.2);
+  border-radius: 999px;
+  background: rgba(36, 91, 69, 0.1);
+  color: var(--brand-strong);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.save-indicator {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.intake-card {
+  gap: 1.5rem;
+}
+
+.field-group textarea {
+  width: 100%;
+  min-height: 10rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: white;
+  color: var(--foreground);
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.field-group textarea:focus-visible {
+  border-color: var(--brand);
+  outline: 3px solid rgba(36, 91, 69, 0.18);
+  outline-offset: 2px;
+}
+
+.field-group span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.secondary-action {
+  justify-self: start;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #ebe5d8;
+  color: var(--muted);
+  cursor: not-allowed;
+  font: inherit;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .workspace-header {
+    display: grid;
+  }
+
+  .status-stack {
+    justify-items: start;
+  }
+}
