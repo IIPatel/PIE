@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ProductIntelligenceReport } from "@/components/ProductIntelligenceReport";
 import {
   createEmptyIntake,
   getProjectStatus,
@@ -9,6 +10,11 @@ import {
   type ProductIntake,
   type Project,
 } from "@/lib/projects";
+import {
+  readLatestReport,
+  saveReport,
+  type ProductIntelligenceReport as ProductIntelligenceReportType,
+} from "@/lib/pie/report";
 
 type ProductIntakeFormProps = {
   projectId: string;
@@ -18,6 +24,9 @@ export function ProductIntakeForm({ projectId }: ProductIntakeFormProps) {
   const [project, setProject] = useState<Project | null>(null);
   const [intake, setIntake] = useState<ProductIntake>(createEmptyIntake());
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [report, setReport] = useState<ProductIntelligenceReportType | null>(null);
+  const [analysisState, setAnalysisState] = useState<"idle" | "loading" | "error">("idle");
+  const [analysisError, setAnalysisError] = useState("");
   const [loadState, setLoadState] = useState<"loading" | "ready" | "missing">("loading");
 
   useEffect(() => {
@@ -38,6 +47,7 @@ export function ProductIntakeForm({ projectId }: ProductIntakeFormProps) {
 
     setProject(normalizedProject);
     setIntake(normalizedProject.intake);
+    setReport(readLatestReport(projectId)?.report ?? null);
     setLoadState("ready");
   }, [projectId]);
 
@@ -74,9 +84,61 @@ export function ProductIntakeForm({ projectId }: ProductIntakeFormProps) {
     project,
   ]);
 
+  const canAnalyze = Boolean(intake.supplierInformation.trim()) && analysisState !== "loading";
+
   function updateField(field: keyof ProductIntake, value: string) {
     setSavedAt(null);
+    setAnalysisError("");
     setIntake((currentIntake) => ({ ...currentIntake, [field]: value }));
+  }
+
+  async function handleAnalyze() {
+    if (!project || !intake.supplierInformation.trim()) {
+      setAnalysisError("Paste supplier product information before analyzing.");
+      return;
+    }
+
+    setAnalysisState("loading");
+    setAnalysisError("");
+
+    try {
+      const response = await fetch("/api/pie/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          projectName: project.name,
+          productTitle: intake.productTitle,
+          supplierName: intake.supplierName,
+          supplierUrl: intake.supplierUrl,
+          supplierInformation: intake.supplierInformation,
+          sellerNotes: intake.sellerNotes,
+        }),
+      });
+
+      const result = (await response.json()) as {
+        report?: ProductIntelligenceReportType;
+        error?: string;
+      };
+
+      if (!response.ok || !result.report) {
+        throw new Error(result.error || "The analysis response was incomplete.");
+      }
+
+      saveReport({
+        id: crypto.randomUUID(),
+        projectId: project.id,
+        createdAt: new Date().toISOString(),
+        report: result.report,
+      });
+      setReport(result.report);
+      setAnalysisState("idle");
+    } catch (error) {
+      setAnalysisState("error");
+      setAnalysisError(error instanceof Error ? error.message : "Unable to analyze product.");
+    }
   }
 
   if (loadState === "loading") {
@@ -168,10 +230,42 @@ export function ProductIntakeForm({ projectId }: ProductIntakeFormProps) {
           />
         </div>
 
-        <button className="secondary-action" type="button" disabled>
-          Analyze Product
-        </button>
+        <div className="analysis-actions">
+          <button
+            className="secondary-action enabled-action"
+            type="button"
+            disabled={!canAnalyze}
+            onClick={handleAnalyze}
+          >
+            {analysisState === "loading" ? "Analyzing…" : "Analyze Product"}
+          </button>
+          <p className="field-help" aria-live="polite">
+            {analysisState === "loading"
+              ? "Analyzing supplier text with the Product Intelligence Engine…"
+              : "Text-only analysis. Images and multimodal grounding are not included yet."}
+          </p>
+        </div>
+
+        {analysisError ? (
+          <div className="analysis-error" role="alert">
+            <p>{analysisError}</p>
+            <button className="text-button" type="button" onClick={handleAnalyze}>
+              Try again
+            </button>
+          </div>
+        ) : null}
       </form>
+
+      {report ? (
+        <ProductIntelligenceReport report={report} />
+      ) : (
+        <section className="panel">
+          <h2>Product Intelligence Report</h2>
+          <p className="field-help">
+            Paste supplier product information, then analyze the product to generate a simple structured report.
+          </p>
+        </section>
+      )}
     </section>
   );
 }
