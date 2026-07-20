@@ -23,7 +23,7 @@ export default function Home() {
         <ol className="steps">
           <li>Paste supplier product details.</li>
           <li>Analyze the product with AI.</li>
-          <li>Review a concise Product Intelligence Report.</li>
+          <li>Review an evidence-backed report and practical infographic plan.</li>
         </ol>
       </section>
     </main>
